@@ -5,6 +5,9 @@ export function automaticEntityOptions(stateObj, mode = "timeline") {
 
   const stateClass = stateObj?.attributes?.state_class;
   const deviceClass = stateObj?.attributes?.device_class;
+  if (deviceClass === "power" && stateClass === "measurement") {
+    return { aggregate_func: "time_weighted_avg" };
+  }
   if (deviceClass === "battery") {
     return { aggregate_func: "last", upper_bound: 100 };
   }
