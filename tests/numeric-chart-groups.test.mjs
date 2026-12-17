@@ -307,3 +307,22 @@ test("splitting either side of an overlay keeps Y2 independent with the correct 
     assert.deepEqual(charts.find((group) => group.unit === "°C").series, [series[0]]);
   }
 });
+
+test("a saved automatic title must not override other numeric groups", () => {
+  const target = context();
+  target._configuredCardOptions = () => ({});
+  target._isNumeric = () => true;
+  target._localize = (_, fallback) => fallback;
+  target._numericSeriesGroupTitle = GraphMethods.prototype._numericSeriesGroupTitle;
+  target._seriesDescriptors = () => ["sensor.room_temperature", "sensor.battery_voltage"];
+  const clean = (card_header) => {
+    const options = { card_header };
+    GraphMethods.prototype._removeAutomaticGroupHeader.call(target, options, "timeline");
+    return options.card_header;
+  };
+  assert.equal(clean("Voltage (V)"), undefined);
+  assert.equal(clean("Temperature (°C)"), undefined);
+  assert.equal(clean("My home"), "My home");
+  target._configuredCardOptions = () => ({ card_header: "Voltage (V)" });
+  assert.equal(clean("Voltage (V)"), "Voltage (V)");
+});

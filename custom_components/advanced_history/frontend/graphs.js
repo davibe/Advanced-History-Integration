@@ -1072,6 +1072,7 @@ export class GraphMethods {
     this._guardFutureEnergySeries(card);
     const cardOptionsConfig = this._effectiveCardOptionsConfig(mode);
     const cardOptions = { ...this._cardOptions(mode, cardOptionsConfig) };
+    this._removeAutomaticGroupHeader(cardOptions, mode);
     if (cardOptions.chart_mode && cardOptions.chart_mode !== mode) {
       delete cardOptions.chart_mode;
     }
@@ -2310,6 +2311,19 @@ export class GraphMethods {
     });
   }
 
+  // Older editor saves copied a generated group title into the shared
+  // numeric options. Ignore those overrides, but keep configured defaults.
+  _removeAutomaticGroupHeader(options, mode, series) {
+    const header = options.card_header;
+    if (!header || mode === "state_timeline"
+        || header === this._configuredCardOptions(mode).card_header) return;
+    const items = series ?? this._seriesDescriptors();
+    if (items.some((item) => this._isNumeric(item)
+        && this._numericSeriesGroupTitle(this._numericSeriesGroup(item)) === header)) {
+      delete options.card_header;
+    }
+  }
+
   _numericSeriesGroupTitle({ unit, deviceClass }) {
     if (!deviceClass) return unit || this._customLocalize("numeric_history");
     const fallback = deviceClass
@@ -2710,6 +2724,7 @@ export class GraphMethods {
     const editorHeader = scopedHeader
       ?? this._customLocalize(editorHasNumeric ? "numeric_history" : "state_history");
     const cardOptions = this._cardOptions(editorMode, cardOptionsConfig);
+    if (!editDefaults) this._removeAutomaticGroupHeader(cardOptions, editorMode, series);
     const palette = extendedEntityPalette(
       customElements.get(CARD_TAG)?.PALETTE,
       editorEntities.length,
@@ -2836,6 +2851,7 @@ export class GraphMethods {
     const automaticHeader = hasMultipleCharts
       ? this._customLocalize(editorHasNumeric ? "numeric_history" : "state_history")
       : "";
+    if (!editDefaults) this._removeAutomaticGroupHeader(cardOptions, editorMode, allSeries);
     const automaticMode = editorHasNumeric ? "timeline" : "state_timeline";
     if (!configuredHasHeader && cardOptions.card_header === automaticHeader) {
       delete cardOptions.card_header;
