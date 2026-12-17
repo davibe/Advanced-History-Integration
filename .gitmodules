@@ -1,4 +1,4 @@
 [submodule "card"]
 	path = card
 	url = https://github.com/davibe/Statistics-Graph-Chart-Card.git
-	branch = time-weighted-avg
+	branch = ha-local
