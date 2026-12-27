@@ -3102,7 +3102,7 @@ export class GraphMethods {
       this._activeSnapshot.default_hours = defaultHours;
     }
     if (singleGraph) this._activeSnapshot.single_graph = true;
-    if (Array.isArray(splits) && splits.length) this._activeSnapshot.splits = splits;
+    if (Array.isArray(splits)) this._activeSnapshot.splits = splits;
     if (attributeSelection && Object.keys(attributeSelection).length) {
       this._activeSnapshot.attribute_selection = attributeSelection;
     }

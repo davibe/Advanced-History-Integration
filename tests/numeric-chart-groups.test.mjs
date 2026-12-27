@@ -326,3 +326,16 @@ test("a saved automatic title must not override other numeric groups", () => {
   target._configuredCardOptions = () => ({ card_header: "Voltage (V)" });
   assert.equal(clean("Voltage (V)"), "Voltage (V)");
 });
+
+test("saving graph settings preserves an explicit reset as well as active splits", () => {
+  for (const splits of [[], [["sensor.room_temperature"]]]) {
+    const target = Object.assign(context(), {
+      config: {}, _activeSnapshot: { splits }, _clone: structuredClone,
+      _hasDetailResolutionOverride: () => false, _recordChange() {},
+    });
+    GraphMethods.prototype._commitGraphEditorConfig.call(
+      target, {}, [], {}, { hours_to_show: 24 }, "timeline",
+    );
+    assert.deepEqual(target._activeSnapshot.splits, splits);
+  }
+});
