@@ -144,10 +144,19 @@ export class StorageMethods {
       this._restoreTargetSourceFilters(previous);
       this._pruneHiddenTargets();
     }
-    const splits = hasUrlTargets ? readChartSplits(params) : [];
-    if (splits.length) {
-      this._activeSnapshot = { defaults_mode: "overrides", ...this._activeSnapshot, splits };
-      if (this._currentSnapshot) this._currentSnapshot.chart = this._clone(this._activeSnapshot);
+    const splits = readChartSplits(params);
+    if (splits) {
+      const chart = { defaults_mode: "overrides", ...this._activeSnapshot };
+      delete chart.single_graph;
+      chart.splits = splits;
+      this._activeSnapshot = chart;
+      if (this._currentSnapshot) {
+        this._currentSnapshot.chart = this._clone(chart);
+        if (this._loadedBookmarkBaselineFingerprint) {
+          this._loadedBookmarkDirty = this._snapshotFingerprint(this._currentSnapshot)
+            !== this._loadedBookmarkBaselineFingerprint;
+        }
+      }
     }
   }
 

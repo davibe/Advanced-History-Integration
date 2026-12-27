@@ -323,3 +323,42 @@ test("split URLs restore without local state and reset without leaving a stale p
   restored._saveTargets();
   assert.equal(new URL(replaced.at(-1), "https://ha.test").searchParams.has("splits"), false);
 });
+
+test("URL splits override a single graph and mark a restored bookmark as modified", async (t) => {
+  const { replaced } = browserState(t, "https://ha.test/advanced-history?entity_id=sensor.room&entity_id=sensor.floor");
+  const splits = [["sensor.floor"]];
+  location.searchParams.set("splits", JSON.stringify(splits));
+  const previous = {
+    targets: normalizeTargets({ entity_id: ["sensor.room", "sensor.floor"] }),
+    y2_targets: normalizeTargets(),
+    source_bookmark_id: "saved",
+    chart: { defaults_mode: "overrides", single_graph: true },
+  };
+  const load = async () => {
+    const panel = context();
+    panel._loadCurrentSnapshot = () => structuredClone(previous);
+    panel._loadLibrary = () => [{ ...previous, id: "saved" }];
+    await panel._loadTargets();
+    return panel;
+  };
+  const panel = await load();
+  assert.equal(panel._activeSnapshot.single_graph, undefined);
+  assert.deepEqual(panel._activeSnapshot.splits, splits);
+  assert.equal(panel._loadedBookmarkDirty, true);
+  panel._panelTabsPersistenceSuppressed = true;
+  panel._recordChange = panel._renderGraphs = () => {};
+  GraphMethods.prototype._setChartSplits.call(panel, []);
+  location.search = new URL(replaced.at(-1), location).search;
+  assert.equal(location.searchParams.get("splits"), "[]");
+  const reset = await load();
+  assert.deepEqual(reset._activeSnapshot.splits, []);
+  assert.equal(reset._activeSnapshot.single_graph, undefined);
+  reset._panelTabsPersistenceSuppressed = true;
+  reset._activeSnapshot = { single_graph: true };
+  reset._saveTargets();
+  assert.equal(new URL(replaced.at(-1), location).searchParams.has("splits"), false);
+  location.searchParams.set("splits", "invalid");
+  const unchanged = await load();
+  assert.equal(unchanged._activeSnapshot.single_graph, true);
+  assert.equal(unchanged._loadedBookmarkDirty, false);
+});

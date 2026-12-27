@@ -7,5 +7,6 @@ test("the local power default only applies to numeric power measurements", () =>
   assert.equal(automaticEntityOptions(state("power")).aggregate_func, "time_weighted_avg");
   assert.equal(automaticEntityOptions(state("energy", "total_increasing")).aggregate_func, "last");
   assert.deepEqual(automaticEntityOptions(state("power"), "state_timeline"), {});
-  assert.deepEqual(automaticEntityOptions(state("temperature")), {});
+  assert.equal(automaticEntityOptions(state("power")).graph_type, "step");
+  assert.deepEqual(automaticEntityOptions(state("temperature")), { graph_type: "step", break_on_null: true });
 });

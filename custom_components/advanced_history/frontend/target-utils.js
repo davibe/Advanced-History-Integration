@@ -41,18 +41,20 @@ export function parentTargetMatcher(targets, devices = [], areas = []) {
 }
 
 // Each split contains series keys (including attribute keys), never axis settings.
+// An explicit [] resets a temporary layout. Absent or malformed data leaves it alone.
 export function readChartSplits(params) {
+  if (!TARGET_KEYS.some((key) => params.has(key) || params.has(`y2_${key}`))) return null;
   try {
     const splits = JSON.parse(params.get("splits"));
     return Array.isArray(splits) && splits.every((part) =>
       Array.isArray(part) && part.length && part.every((key) => typeof key === "string" && key.length)
-    ) ? splits : [];
+    ) ? splits : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
 export function writeChartSplits(params, splits) {
-  if (Array.isArray(splits) && splits.length) params.set("splits", JSON.stringify(splits));
+  if (Array.isArray(splits)) params.set("splits", JSON.stringify(splits));
   else params.delete("splits");
 }

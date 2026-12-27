@@ -1,9 +1,9 @@
 # Local Home Assistant build
 
-This branch pairs the split chart frontend with the exact Statistics Graph Chart Card revision pinned by the `card` submodule. Run `git submodule update --init` after checkout. The split chart PR remains independent.
+The card submodule tracks the local branch based on cataseven v2026.12.4.beta3. It uses upstream time weighting, raw gaps, last-state display, editor and translations. The extra code scopes picker preferences to an Advanced History panel, exposes raw in the Manual picker and keeps full Recorder resolution there. Auto source selection remains upstream. Long Recorder ranges can be slow and are limited by retention.
 
-In Advanced History, numeric power measurements default to `time_weighted_avg`. Saved entity settings take precedence. Select **Avg** in the entity editor for a sample mean. Energy counters and temperature sensors retain their previous defaults. The weighted option applies to grouped Recorder history. Statistics use Home Assistant's precomputed means.
+In Advanced History choose **Detail → Manual**. With no saved grouping the panel starts in raw mode. Use Group to override a chart independently. Auto and Fine keep their normal resolution policies. Power and temperature measurements default to Step with gaps enabled. Change the graph type per entity in Graph settings. Power measurements use the native time-weighted average for grouped views. These are local preferences.
 
-Run `TZ=Europe/London node --test tests/*.mjs card/tests/*.mjs` and then `python3 scripts/build_dev.py`. The development ZIP contains the integration. Install the matching `card/statistics-graph-chart-card.js` and `card/translations.js` together under `/config/www/advanced-history/`. Use the same versioned module URL in Lovelace and the panel settings, changing the query version when the pinned card changes. Back up the integration and the card before installation. Check the configuration, restart Core and reload the page.
+Tabs and picker overrides live in the current browser and origin. For a saved collection, start at /advanced-history without a query string. A link to an unrelated set of targets intentionally opens a temporary view.
 
-In Manual mode select **Group → None (raw)** on the graph to keep Recorder samples on a line or step plot. PTS/H is hidden until grouping is re-enabled.
+Run `git submodule update --init`, then `TZ=Europe/London node --test tests/*.mjs card/tests/*.mjs`. The repeated autumn hour is a known beta3 issue with calendar averages. Build with `python3 scripts/build_dev.py`. The ZIP contains the integration. Install the matching card JavaScript and translations together under /config/www/advanced-history/ and refresh cached modules.

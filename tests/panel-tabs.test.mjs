@@ -207,3 +207,62 @@ test("panel tab arrows clamp scrolling to the available range", () => {
   context._scrollPanelTabs(tabs, -1);
   assert.deepEqual(tabs.lastScroll, { left: 0, behavior: "smooth" });
 });
+
+test("an explicit split reset survives refresh without overwriting saved tabs", (t) => {
+  const values = browserStorage(t);
+  const first = handoffContext();
+  first.displayedState.snapshot.chart.splits = [["sensor.room"]];
+  first._persistPanelTabs();
+  const saved = new Map(values);
+  location.search = "?entity_id=sensor.room&splits=%5B%5D";
+  const restored = handoffContext();
+  assert.equal(restored._restorePersistedPanelTabs(), false);
+  assert.equal(restored._panelTabsPersistenceSuppressed, true);
+  restored._persistPanelTabs();
+  assert.deepEqual(values, saved);
+});
+
+test("a split parameter without targets cannot suppress the saved tabs", (t) => {
+  browserStorage(t);
+  const first = handoffContext();
+  first.displayedState.snapshot.chart.splits = [["sensor.room"]];
+  first._persistPanelTabs();
+  location.search = "?splits=%5B%5D";
+  const restored = handoffContext();
+  assert.equal(restored._restorePersistedPanelTabs(), true);
+  assert.deepEqual(restored.displayedState.snapshot.chart.splits, [["sensor.room"]]);
+  assert.ok(!restored._panelTabsPersistenceSuppressed);
+});
+
+test("a split URL can reopen an inactive tab without losing its siblings", (t) => {
+  browserStorage(t);
+  const first = handoffContext();
+  const saved = first._panelTabs[1].state.snapshot;
+  saved.targets.entity_id = ["sensor.room"];
+  saved.chart.splits = [["sensor.room"]];
+  first._persistPanelTabs();
+  location.search = "?entity_id=sensor.room&splits=" + encodeURIComponent(JSON.stringify(saved.chart.splits));
+  const restored = handoffContext();
+  restored._panelTabsStorageInspected = false;
+  restored._incomingTargetOverride = true;
+  restored._targets = saved.targets;
+  restored._y2Targets = saved.y2_targets;
+  assert.equal(restored._restorePersistedPanelTabs(), true);
+  assert.equal(restored._activePanelTabId, first._panelTabs[1].id);
+  assert.equal(restored._panelTabs.length, 2);
+  assert.ok(!restored._panelTabsPersistenceSuppressed);
+  assert.equal(restored._panelTabsStorageInspected, true);
+});
+
+test("exiting a stale browser window keeps the newer collection", (t) => {
+  const values = browserStorage(t);
+  const first = handoffContext();
+  first._persistPanelTabs();
+  const second = handoffContext();
+  second._restorePersistedPanelTabs();
+  second._panelTabs[0].name = "Edited";
+  second._persistPanelTabs();
+  const saved = new Map(values);
+  first._persistPanelTabs(true);
+  assert.deepEqual(values, saved);
+});

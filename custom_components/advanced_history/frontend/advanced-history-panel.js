@@ -112,7 +112,7 @@ export class AdvancedHistoryPanel extends HTMLElement {
     this._panelTabsStorageInspected = false;
     this._panelTabsPersistenceSuppressed = false;
     this._pendingPanelTabHandoff = null;
-    this._persistPanelsOnPageHide = () => this._persistPanelTabs();
+    this._persistPanelsOnPageHide = () => this._persistPanelTabs(true);
     this._refreshAliasOnVisibility = () => {
       if (document.visibilityState === "visible") {
         if (this._followCurrentPeriod && !this._panelRollingHours) {
@@ -319,7 +319,7 @@ export class AdvancedHistoryPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this._persistPanelTabs();
+    this._persistPanelTabs(true);
     window.removeEventListener("pagehide", this._persistPanelsOnPageHide);
     document.removeEventListener("visibilitychange", this._refreshAliasOnVisibility);
     this._panelTabsResizeObserver?.disconnect();

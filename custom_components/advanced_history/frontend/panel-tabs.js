@@ -93,7 +93,7 @@ export class PanelTabsMethods {
     return tab;
   }
 
-  _persistPanelTabs() {
+  _persistPanelTabs(onExit = false) {
     // Storage must not depend on the current viewport or on version metadata
     // being available. Both are transient and previously allowed the initial
     // singleton tab to overwrite a saved multi-panel session.
@@ -104,11 +104,15 @@ export class PanelTabsMethods {
     ) return;
     this._saveActivePanelTab();
     try {
-      localStorage.setItem(PANEL_TABS_STORAGE_KEY, JSON.stringify({
+      // A stale browser page must not overwrite edits made in another window on exit.
+      if (onExit && localStorage.getItem(PANEL_TABS_STORAGE_KEY) !== this._lastSavedTabs) return;
+      const serialized = JSON.stringify({
         schema: PANEL_TABS_SCHEMA,
         active_id: this._activePanelTabId,
         tabs: this._panelTabs,
-      }));
+      });
+      localStorage.setItem(PANEL_TABS_STORAGE_KEY, serialized);
+      this._lastSavedTabs = serialized;
     } catch (error) {
       console.error("Advanced History: unable to save panel tabs", error);
     }
@@ -119,7 +123,6 @@ export class PanelTabsMethods {
     if (
       params.has(SHARE_QUERY_PARAM)
       || (params.has(CARD_HANDOFF_QUERY_PARAM) && !this._pendingPanelTabHandoff)
-      || this._incomingTargetOverride
     ) {
       // The incoming view intentionally replaces the active panel for this
       // session, but it must never replace the user's saved panel collection.
@@ -128,6 +131,7 @@ export class PanelTabsMethods {
     }
     try {
       const rawValue = localStorage.getItem(PANEL_TABS_STORAGE_KEY);
+      this._lastSavedTabs = rawValue;
       if (!rawValue) {
         this._panelTabsStorageInspected = true;
         return false;
@@ -156,32 +160,34 @@ export class PanelTabsMethods {
         this._panelTabsPersistenceSuppressed = true;
         return false;
       }
-      // An incoming split URL can outlive the locally saved active tab.
-      // Keep that temporary view isolated like any other incoming override.
+      // A reload can point to another saved tab, e.g. after navigating back.
+      // Prefer the active one when several tabs have the same targets.
+      let selected = tabs.find((tab) => tab.id === stored.active_id) || tabs[0];
       const splits = readChartSplits(params);
-      if (splits.length) {
-        const active = tabs.find((tab) => tab.id === stored.active_id) || tabs[0];
-        const saved = active.state.snapshot;
-        if (
-          JSON.stringify(saved.chart.splits) !== JSON.stringify(splits)
-          || JSON.stringify(normalizeTargets(saved.targets)) !== JSON.stringify(this._targets)
-          || JSON.stringify(normalizeTargets(saved.y2_targets)) !== JSON.stringify(this._y2Targets)
-        ) {
+      if (splits || this._incomingTargetOverride) {
+        const matches = ({ state: { snapshot } }) =>
+          (!splits || (!snapshot.chart.single_graph
+            && JSON.stringify(snapshot.chart.splits || []) === JSON.stringify(splits)))
+          && JSON.stringify(normalizeTargets(snapshot.targets)) === JSON.stringify(this._targets)
+          && JSON.stringify(normalizeTargets(snapshot.y2_targets)) === JSON.stringify(this._y2Targets);
+        if (!matches(selected)) selected = tabs.find(matches);
+        if (!selected) {
           this._panelTabsPersistenceSuppressed = true;
           return false;
         }
+        this._incomingTargetOverride = false;
       }
       this._panelTabs = this._clone(tabs);
-      this._activePanelTabId = this._panelTabs.some((tab) => tab.id === stored.active_id)
-        ? stored.active_id
-        : this._panelTabs[0].id;
+      this._activePanelTabId = selected.id;
       this._panelTabsStorageInspected = true;
       if (rawStored.schema !== PANEL_TABS_SCHEMA) {
-        localStorage.setItem(PANEL_TABS_STORAGE_KEY, JSON.stringify({
+        const migrated = JSON.stringify({
           schema: PANEL_TABS_SCHEMA,
           active_id: this._activePanelTabId,
           tabs: this._panelTabs,
-        }));
+        });
+        localStorage.setItem(PANEL_TABS_STORAGE_KEY, migrated);
+        this._lastSavedTabs = migrated;
       }
       const active = this._panelTabs.find((tab) => tab.id === this._activePanelTabId);
       this._restorePanelTab(active);

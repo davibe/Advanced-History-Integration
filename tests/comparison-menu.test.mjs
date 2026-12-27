@@ -283,6 +283,7 @@ test("manual detail forces both SGCC resolution pickers on", () => {
     show_pph_picker: true,
     show_group_by_picker: true,
     line_width: 2,
+    group_by: "raw",
     auto_scale_points: false,
   });
 });
@@ -1982,4 +1983,14 @@ test("comparison banner uses the visible rolling window instead of its full-day 
     start: new Date("2026-09-04T23:00:00Z"),
     end: new Date("2026-09-05T22:59:59Z"),
   }), { start: visibleStart, end: visibleEnd });
+});
+
+test("choosing a group on one manual chart leaves sibling defaults alone", () => {
+  const panel = Object.assign(new GraphMethods(), {
+    _graphCards: [{}, {}], _detailMode: "manual", _activeSnapshot: {},
+    _detailGroupByPicker: () => ({ value: "hour" }),
+  });
+  assert.equal(panel._persistDetailResolutionSelection(panel._graphCards[0]), false);
+  assert.deepEqual(panel._activeSnapshot, {});
+  assert.equal(panel._resolvedDetailCardOptions(null, { group_by: "hour" }).group_by, "hour");
 });

@@ -988,7 +988,7 @@ export class GraphMethods {
   _resolvedDetailCardOptions(detail = null, cardOptions = {}) {
     const detailOptions = this._detailCardOptions(detail);
     if (this._detailModeValue() === "manual") {
-      return { ...cardOptions, ...detailOptions };
+      return { group_by: "raw", ...cardOptions, ...detailOptions };
     }
     const resolved = { ...cardOptions };
     for (const key of [
@@ -1612,6 +1612,9 @@ export class GraphMethods {
     if (this._detailModeValue() !== "manual") {
       return this._persistFineDetailGroupSelection(card);
     }
+    // Independent card pickers already persist locally. Avoid copying one chart's
+    // grouping over every other numeric chart when the panel is restored.
+    if (this._graphCards?.filter((item) => item.__advancedHistoryChartMode !== "state_timeline").length > 1) return false;
     const groupPicker = this._detailGroupByPicker(card);
     const pointsPicker = this._detailPointsPerHourPicker(card);
     const groupBy = String(groupPicker?.value || "").trim();
@@ -2155,7 +2158,8 @@ export class GraphMethods {
 
   _setChartSplits(splits) {
     const chart = this._activeSnapshot ? this._clone(this._activeSnapshot) : this._captureSnapshot().chart;
-    if (splits.length) chart.splits = splits;
+    // A temporary view needs an explicit reset because it cannot update the saved tabs.
+    if (splits.length || this._panelTabsPersistenceSuppressed) chart.splits = splits;
     else delete chart.splits;
     this._activeSnapshot = chart;
     this._saveTargets();
